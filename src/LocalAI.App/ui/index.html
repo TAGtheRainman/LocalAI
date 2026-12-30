@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalAI</title>
+  <link rel="stylesheet" href="/styles/output.css" />
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-[#090d16] text-slate-100 select-none">
+
+  <!-- 1. SLIM SINGLE-ROW TOP HUD -->
+  <header id="main-header" class="h-12 border-b border-slate-800 bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+    <!-- Left: Brand + Active Model Chip + Quick Engine Toggle -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-6 h-6 rounded-md bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shrink-0">L</div>
+      <span class="font-semibold text-xs sm:text-sm tracking-tight shrink-0">LocalAI</span>
+      <span id="app-version" class="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">v0.4.0</span>
+
+      <button id="hud-model-btn" title="Choose model & inspect resource allocation" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-700/80 hover:border-indigo-500 text-xs truncate max-w-[200px] sm:max-w-[260px] transition">
+        <span id="engine-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+        <span id="hud-model-name" class="font-medium truncate">Select Model</span>
+        <span id="hud-model-meta" class="hidden md:inline text-[11px] text-slate-400 font-mono shrink-0"></span>
+      </button>
+
+      <button id="btn-hud-engine" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-medium text-white shrink-0 transition">
+        Start
+      </button>
+    </div>
+
+    <!-- Center: Live Activity Ticker + Inline Stop -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs max-w-[200px] sm:max-w-md truncate">
+        <span id="hud-activity-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="hud-activity-text" class="truncate text-slate-200 font-medium">Idle · Ready locally</span>
+        <span id="hud-ram-text" class="text-[11px] text-slate-400 font-mono shrink-0">RAM --</span>
+        <button id="btn-hud-stop-chat" class="hidden ml-1 px-2 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-[11px] font-medium text-white">
+          Stop
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Command Palette, On-Demand Drawers, Offline, Basic/Adv -->
+    <div class="flex items-center gap-1.5 shrink-0 text-xs">
+      <button id="btn-palette" title="Command Palette (Ctrl+K)" class="hidden sm:inline-flex px-2 py-1 rounded-md border border-slate-700 bg-slate-800/80 hover:border-indigo-500 text-slate-300 font-mono text-[11px]">
+        Ctrl+K
+      </button>
+      <button id="btn-drawer-setup" class="px-2 py-1 rounded-md border border-slate-700 bg-slate-800/80 hover:border-indigo-500 text-slate-300">Setup</button>
+      <button id="btn-drawer-settings" class="px-2 py-1 rounded-md border border-slate-700 bg-slate-800/80 hover:border-indigo-500 text-slate-300">Settings</button>
+      <button id="btn-drawer-logs" class="advanced-only hidden px-2 py-1 rounded-md border border-slate-700 bg-slate-800/80 hover:border-sky-500 text-sky-300">Logs</button>
+
+      <button id="btn-online-toggle" class="px-2.5 py-1 rounded-full border font-medium flex items-center gap-1.5 bg-emerald-950/60 border-emerald-700/60 text-emerald-300 transition">
+        <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="online-label">Offline</span>
+      </button>
+
+      <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+        <button id="btn-mode-basic" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">Basic</button>
+        <button id="btn-mode-advanced" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">Adv</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- In-App Banner -->
+  <div id="app-banner" class="hidden px-4 py-2 text-xs border-b flex items-center justify-between gap-3 shrink-0 bg-amber-950/80 border-amber-800 text-amber-200">
+    <span id="app-banner-text"></span>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="app-banner-action" class="hidden px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium"></button>
+      <button id="app-banner-close" class="px-2 py-0.5 rounded hover:bg-slate-800 text-slate-300">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Persistent Cross-Tab Active Downloads Bar -->
+  <div id="global-downloads-bar" class="hidden px-4 py-2 border-b border-slate-800 bg-slate-900 space-y-1.5 shrink-0"></div>
+
+  <!-- 2. FULL-SPACE RUNNING CONVERSATION -->
+  <main id="main-layout" class="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+    <div id="chat-messages" class="log-scroll flex-1 overflow-y-auto px-4 sm:px-6 py-6 select-text">
+      <div id="turns-root" class="max-w-3xl mx-auto space-y-6">
+        <div id="welcome-turn" class="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-sm text-slate-300 space-y-2">
+          <div class="font-semibold text-slate-100">Welcome to LocalAI</div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Private, offline-first local AI. Pick a model in the top HUD (or press <span class="font-mono text-slate-200">Ctrl+K</span>), click <strong>Start</strong>, and chat below. Thought steps stay neatly collapsible so your conversation stays calm.
+          </p>
+          <div id="welcome-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Jump to Latest -->
+    <button id="btn-jump-latest" class="hidden absolute bottom-28 right-6 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white shadow-lg border border-indigo-400/40">
+      ↓ Jump to latest
+    </button>
+
+    <!-- Bottom Composer -->
+    <div class="border-t border-slate-800 bg-slate-900/90 px-4 py-3 shrink-0">
+      <div class="max-w-3xl mx-auto space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 p-0.5 rounded-lg">
+            <button data-purpose="General" class="purpose-btn px-2.5 py-1 rounded bg-indigo-600 text-white font-medium">Chat</button>
+            <button data-purpose="Coding" class="purpose-btn px-2.5 py-1 rounded text-slate-400 hover:text-white">Coding</button>
+            <button data-purpose="Research" class="purpose-btn px-2.5 py-1 rounded text-slate-400 hover:text-white">Research</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="hardware-mini" class="hidden sm:inline text-[11px] text-slate-500 font-mono truncate max-w-[260px]">Probing hardware...</span>
+            <button id="btn-collapse-all" class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+              Collapse All Thoughts
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="chat-input" type="text" placeholder="Ask LocalAI privately..."
+            class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+          <button id="btn-send-chat" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+            Send
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ON-DEMAND SLIDE-OVER DRAWER (Models / Setup / Logs / Settings) -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 bg-black/50 z-30"></div>
+    <aside id="slide-drawer" class="hidden fixed top-12 right-0 bottom-0 w-full sm:w-[460px] border-l border-slate-800 bg-slate-900 z-40 flex flex-col shadow-2xl">
+      <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1 text-xs overflow-x-auto">
+          <button data-dtab="models" class="dtab px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 font-medium text-white">Models</button>
+          <button data-dtab="setup" class="dtab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Setup</button>
+          <button data-dtab="logs" class="dtab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Logs</button>
+          <button data-dtab="settings" class="dtab px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Settings</button>
+        </div>
+        <button id="btn-close-drawer" class="px-2 py-1 rounded text-xs text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="drawer-body" class="log-scroll flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+    </aside>
+  </main>
+
+  <!-- 4. COMMAND PALETTE (Ctrl+K) -->
+  <div id="palette-backdrop" class="hidden fixed inset-0 bg-black/60 z-50 flex items-start justify-center pt-20 px-4">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-slate-800 flex items-center gap-2">
+        <span class="font-mono text-xs text-slate-400">&gt;</span>
+        <input id="palette-input" type="text" placeholder="Type a command (models, setup, logs, offline, advanced, collapse)..."
+          class="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none" />
+        <span class="text-[11px] font-mono text-slate-500">ESC</span>
+      </div>
+      <div id="palette-list" class="log-scroll max-h-72 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 5. STANDALONE POP-OUT LOGS VIEW (?view=logs) -->
+  <div id="standalone-logs-view" class="hidden h-screen flex flex-col bg-slate-950 p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <span class="text-sm font-semibold">LocalAI — Live Engine Logs</span>
+      <span class="text-xs text-slate-400 font-mono">Streaming via SSE</span>
+    </div>
+    <div id="popout-log-filters" class="flex flex-wrap gap-1.5 text-xs">
+      <button data-log-filter="all" class="pop-filter-btn px-3 py-1 rounded-lg bg-indigo-600 text-white font-medium">All</button>
+      <button data-log-filter="steps" class="pop-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300">Important Steps</button>
+      <button data-log-filter="server" class="pop-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300">Server</button>
+      <button data-log-filter="command" class="pop-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300">Commands &amp; Results</button>
+      <button data-log-filter="errors" class="pop-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300">Errors &amp; Warnings</button>
+    </div>
+    <div id="popout-log-console" class="log-scroll flex-1 rounded-xl border border-slate-800 bg-slate-900/50 p-3 overflow-y-auto font-mono text-xs space-y-1.5 select-text"></div>
+  </div>
+
+  <script src="/telemetry.js"></script>
+  <script src="/components.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

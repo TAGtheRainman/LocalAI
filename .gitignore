@@ -1,0 +1,33 @@
+# Local-only project context, working docs & command history
+PROJECT.md
+docs/
+command-history/
+
+# Packaged binaries, archives, logs & private runtime data
+kit/
+portable/
+releases/
+archive/
+datatoanalyse/
+*.lnk
+*.log
+*.jsonl
+*.tmp
+settings.json
+secrets.dat
+*.gguf
+
+# Build caches & IDE artifacts (.NET / Node)
+bin/
+obj/
+.dotnet_build_tmp/
+.publish-stage/
+.vs/
+*.user
+*.suo
+*.pdb
+node_modules/
+dist/
+
+# Downloaded third-party tool binaries if ever staged locally
+tools/

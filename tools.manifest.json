@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sharedToolsRoot": "../_shared-tools",
+  "tools": [
+    {
+      "name": "llama-cpp",
+      "version": "b13056",
+      "sourceSubpath": "llama-cpp/b13056",
+      "bundleInto": [
+        "kit/tools/llama-cpp",
+        "portable/tools/llama-cpp",
+        "releases/installer-payload/tools/llama-cpp"
+      ],
+      "required": true,
+      "notes": "Local llama.cpp CUDA/Vulkan server runtime. build.ps1 checks ../_shared-tools/llama-cpp/b13056 first and falls back to kit/tools/llama-cpp if _shared-tools is not initialized."
+    }
+  ]
+}

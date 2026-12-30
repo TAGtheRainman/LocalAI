@@ -1,0 +1,11 @@
+{
+  "name": "localai-ui",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "npx tailwindcss -i ./styles/input.css -o ./styles/output.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

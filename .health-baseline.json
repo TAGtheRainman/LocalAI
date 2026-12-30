@@ -1,0 +1,15 @@
+﻿{
+    "project":  "localAI",
+    "totalLoc":  4592,
+    "fileCount":  36,
+    "filesOver1000":  1,
+    "bloatedPartials":  0,
+    "functionsOver150":  1,
+    "lockSites":  24,
+    "emptyCatches":  25,
+    "strike3Areas":  0,
+    "missingTestProofs":  0,
+    "buildRunsTests":  false,
+    "hasGit":  false,
+    "untrackedSrcFiles":  0
+}
