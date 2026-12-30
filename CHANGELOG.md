@@ -4,6 +4,9 @@ All notable changes to **LocalAI** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) driven by `VERSION`.
 
 ## [Unreleased]
+### Added
+- Added open-source documentation suite at repository root: `LICENSE` (MIT), `ARCHITECTURE.md` (with codebase map and API surface), `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and expanded `README.md`.
+
 ### Changed
 - Aligned repository to the Antigravity Workspace standard (`src/`, `kit/`, `portable/`, `releases/`, `datatoanalyse/`, `command-history/`, `archive/`).
 - Added root `build.ps1` (with `portable/` packaging, build logs in `archive/build_logs/`, and lean `-ArchiveVersion` time-capsule snapshots), `tools.manifest.json`, `PROJECT.md`, `README.md`, `.gitignore`, and phased `LoggingMode` (`DevVerbose` / `ProductionLean`) in `AppSettings`.
